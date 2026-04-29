@@ -107,6 +107,125 @@
   }
 
   /* 表單區 */
+  /* 模式切換 */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin-bottom: 1rem;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--border-line);
+    border-radius: 4px;
+    padding: 3px;
+  }
+  .mode-tab {
+    background: transparent;
+    border: none;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    padding: 10px 0 10px 0.2em;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+    box-shadow: none;
+  }
+  .mode-tab:hover {
+    color: var(--ink-cream);
+    box-shadow: none;
+  }
+  .mode-tab.active {
+    background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
+    color: var(--ink-gold-bright);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4), inset 0 1px 0 rgba(201, 169, 97, 0.15);
+  }
+
+  /* 模式內容切換 */
+  .mode-content { display: none; }
+  .mode-content.active { display: block; }
+
+  /* 隨機取數三欄 */
+  .num-input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .num-input-row input {
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 0.1em;
+    font-family: var(--font-serif);
+    min-width: 0;
+    width: 100%;
+  }
+  /* 隱藏 number input 的上下箭頭 */
+  .num-input-row input::-webkit-outer-spin-button,
+  .num-input-row input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .num-input-row input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  .num-label-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .num-label-row .num-label {
+    font-size: 12px;
+    color: var(--ink-gold);
+    text-align: center;
+    letter-spacing: 0.15em;
+    padding-left: 0.15em;
+  }
+
+  /* 外應欄位 */
+  .external-input {
+    width: 100%;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-line);
+    border-radius: 3px;
+    padding: 10px 12px;
+    color: var(--ink-cream);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 60px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .external-input:focus {
+    outline: none;
+    border-color: var(--ink-gold);
+    box-shadow: 0 0 0 2px rgba(201, 169, 97, 0.2);
+  }
+  .external-input::placeholder {
+    color: var(--ink-faint);
+    font-style: italic;
+  }
+
+  /* 結果頁的外應與起卦資訊 */
+  .external-display {
+    background: rgba(0,0,0,0.25);
+    border: 1px dashed var(--border-line);
+    border-radius: 3px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--ink-cream);
+    line-height: 1.6;
+  }
+  .external-display .external-label {
+    font-size: 11px;
+    color: var(--ink-gold);
+    letter-spacing: 0.2em;
+    margin-bottom: 4px;
+  }
+
   .input-section {
     background: var(--bg-card);
     border: 1px solid var(--border-line);
@@ -606,36 +725,67 @@
   </header>
 
   <div class="input-section">
-    <div class="input-row">
-      <div>
-        <label>國曆日期</label>
-        <input type="date" id="date-input">
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="time">時　辰　起　卦</button>
+      <button class="mode-tab" data-mode="num">隨　機　取　數</button>
+    </div>
+
+    <div class="mode-content active" id="mode-time">
+      <div class="input-row">
+        <div>
+          <label>國曆日期</label>
+          <input type="date" id="date-input">
+        </div>
+        <div>
+          <label>時辰</label>
+          <select id="hour-input">
+            <option value="1">子時 (23:00–01:00)</option>
+            <option value="2">丑時 (01:00–03:00)</option>
+            <option value="3">寅時 (03:00–05:00)</option>
+            <option value="4">卯時 (05:00–07:00)</option>
+            <option value="5">辰時 (07:00–09:00)</option>
+            <option value="6">巳時 (09:00–11:00)</option>
+            <option value="7">午時 (11:00–13:00)</option>
+            <option value="8">未時 (13:00–15:00)</option>
+            <option value="9">申時 (15:00–17:00)</option>
+            <option value="10">酉時 (17:00–19:00)</option>
+            <option value="11">戌時 (19:00–21:00)</option>
+            <option value="12">亥時 (21:00–23:00)</option>
+          </select>
+        </div>
       </div>
-      <div>
-        <label>時辰</label>
-        <select id="hour-input">
-          <option value="1">子時 (23:00–01:00)</option>
-          <option value="2">丑時 (01:00–03:00)</option>
-          <option value="3">寅時 (03:00–05:00)</option>
-          <option value="4">卯時 (05:00–07:00)</option>
-          <option value="5">辰時 (07:00–09:00)</option>
-          <option value="6">巳時 (09:00–11:00)</option>
-          <option value="7">午時 (11:00–13:00)</option>
-          <option value="8">未時 (13:00–15:00)</option>
-          <option value="9">申時 (15:00–17:00)</option>
-          <option value="10">酉時 (17:00–19:00)</option>
-          <option value="11">戌時 (19:00–21:00)</option>
-          <option value="12">亥時 (21:00–23:00)</option>
-        </select>
+      <div class="lunar-display" id="lunar-display">　</div>
+    </div>
+
+    <div class="mode-content" id="mode-num">
+      <div class="num-label-row">
+        <div class="num-label">事體</div>
+        <div class="num-label">人事</div>
+        <div class="num-label">結局</div>
+      </div>
+      <div class="num-input-row">
+        <input type="number" id="num1" min="1" placeholder="—" inputmode="numeric">
+        <input type="number" id="num2" min="1" placeholder="—" inputmode="numeric">
+        <input type="number" id="num3" min="1" placeholder="—" inputmode="numeric">
+      </div>
+      <div style="font-size: 12px; color: var(--ink-faint); margin-bottom: 12px; line-height: 1.7;">
+        心中默念三個正整數（任意大小皆可）。可從電話號碼後三位、書頁碼、看到的車牌、隨手翻書的頁數行數字數等取得。<br>
+        <span style="color: var(--ink-muted); font-size: 11px;">「隨機」按鈕產生 1-99 三個亂數——這方式無心念連結，建議僅作觀察學習用。</span>
       </div>
     </div>
+
     <div class="input-row full">
       <div>
         <label>所問之事（選填）</label>
         <input type="text" id="question-input" placeholder="例：這筆生意能否成？">
       </div>
     </div>
-    <div class="lunar-display" id="lunar-display">　</div>
+    <div class="input-row full">
+      <div>
+        <label>當下外應（選填，環境/心境/觸發）</label>
+        <textarea class="external-input" id="external-input" placeholder="例：午後突來雷雨／剛接到客戶電話／心中浮現某人面孔"></textarea>
+      </div>
+    </div>
     <div class="button-row">
       <button id="calc-btn">起　課　推　算</button>
       <button class="secondary" id="now-btn">當下</button>
@@ -908,6 +1058,21 @@ function setNow() {
   updateLunarDisplay();
 }
 
+function randomNums() {
+  // 1-99 隨機三個數
+  $('num1').value = Math.floor(Math.random() * 99) + 1;
+  $('num2').value = Math.floor(Math.random() * 99) + 1;
+  $('num3').value = Math.floor(Math.random() * 99) + 1;
+}
+
+function contextAction() {
+  if (currentMode === 'time') {
+    setNow();
+  } else {
+    randomNums();
+  }
+}
+
 function updateLunarDisplay() {
   const dateVal = $('date-input').value;
   const hourVal = parseInt($('hour-input').value);
@@ -943,19 +1108,66 @@ function showVerify() {
   $('modal').classList.add('show');
 }
 
+// 全域目前模式
+let currentMode = 'time';
+
 function performCalc() {
-  const dateVal = $('date-input').value;
-  const hourVal = parseInt($('hour-input').value);
   const question = $('question-input').value.trim();
+  const external = $('external-input').value.trim();
 
-  if (!dateVal) { alert('請先選擇日期'); return; }
+  let idx1, idx2, idx3;
+  let n1, n2, n3;
+  let metaText, sourceLabel;
+  let recordExtra = {};
 
-  const date = new Date(dateVal + 'T12:00:00');
-  const lunar = solarToLunar(date);
+  if (currentMode === 'time') {
+    const dateVal = $('date-input').value;
+    const hourVal = parseInt($('hour-input').value);
+    if (!dateVal) { alert('請先選擇日期'); return; }
 
-  const idx1 = calcShenIdx(0, lunar.month);
-  const idx2 = calcShenIdx(idx1, lunar.day);
-  const idx3 = calcShenIdx(idx2, hourVal);
+    const date = new Date(dateVal + 'T12:00:00');
+    const lunar = solarToLunar(date);
+
+    n1 = lunar.month;
+    n2 = lunar.day;
+    n3 = hourVal;
+    idx1 = calcShenIdx(0, n1);
+    idx2 = calcShenIdx(idx1, n2);
+    idx3 = calcShenIdx(idx2, n3);
+
+    metaText = `${dateVal} ・ 農曆 ${lunarText(lunar)} ・ ${HOUR_NAMES[hourVal]}時 <br>
+      <span style="opacity:0.7">起課數：月${n1} 日${n2} 時${n3}</span>`;
+    sourceLabel = '時辰起卦';
+    recordExtra = {
+      mode: 'time',
+      date: dateVal,
+      hour: hourVal,
+      lunar: lunarText(lunar)
+    };
+  } else {
+    const v1 = parseInt($('num1').value);
+    const v2 = parseInt($('num2').value);
+    const v3 = parseInt($('num3').value);
+    if (!v1 || !v2 || !v3 || v1 < 1 || v2 < 1 || v3 < 1) {
+      alert('請輸入三個有效正整數');
+      return;
+    }
+
+    n1 = v1; n2 = v2; n3 = v3;
+    idx1 = calcShenIdx(0, n1);
+    idx2 = calcShenIdx(idx1, n2);
+    idx3 = calcShenIdx(idx2, n3);
+
+    const now = new Date();
+    const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    metaText = `隨機取數 · ${ts}<br>
+      <span style="opacity:0.7">三數：${n1} / ${n2} / ${n3}</span>`;
+    sourceLabel = '隨機取數';
+    recordExtra = {
+      mode: 'num',
+      nums: [n1, n2, n3]
+    };
+  }
 
   const s1 = SHEN[idx1], s2 = SHEN[idx2], s3 = SHEN[idx3];
   const overall = getOverallJudgment(s1, s2, s3);
@@ -986,19 +1198,25 @@ function performCalc() {
     </div>
   `;
 
+  const externalHTML = external ? `
+    <div class="external-display">
+      <div class="external-label">外　應</div>
+      <div>${external.replace(/\n/g, '<br>')}</div>
+    </div>
+  ` : '';
+
   const html = `
     <div class="question-box">
-      <div class="question-label">所　問</div>
+      <div class="question-label">所　問　・　${sourceLabel}</div>
       <div class="question-text">${question || '（未填，憑當下心念）'}</div>
-      <div class="question-meta">${dateVal} ・ 農曆 ${lunarText(lunar)} ・ ${HOUR_NAMES[hourVal]}時 <br>
-        <span style="opacity:0.7">起課數：月${lunar.month} 日${lunar.day} 時${hourVal}</span>
-      </div>
+      <div class="question-meta">${metaText}</div>
+      ${externalHTML}
     </div>
 
     <div class="palaces">
-      ${palaceHTML('第一宮', '事體', s1, lunar.month, '大安')}
-      ${palaceHTML('第二宮', '人事', s2, lunar.day, s1.name)}
-      ${palaceHTML('第三宮', '結局', s3, hourVal, s2.name)}
+      ${palaceHTML('第一宮', '事體', s1, n1, '大安')}
+      ${palaceHTML('第二宮', '人事', s2, n2, s1.name)}
+      ${palaceHTML('第三宮', '結局', s3, n3, s2.name)}
     </div>
 
     <div class="judgment luck-${overall.cls}">
@@ -1016,7 +1234,9 @@ function performCalc() {
     ${detailHTML(s3, '結局（第三宮）')}
 
     <div class="footer-note">
-      提醒：小六壬僅供方向參考。同月同日同時的占算結果相同，是其結構局限。建議搭配實際情境判斷，且同事勿重複問。
+      ${currentMode === 'time'
+        ? '提醒：時辰起卦中，同月日時占算結果相同。建議搭配實際情境判斷，且同事勿重複問。'
+        : '提醒：隨機取數需誠心取數，第一念頭最準。若反覆嘗試直到「滿意」，則失占卜本意。'}
     </div>
   `;
 
@@ -1033,7 +1253,6 @@ function performCalc() {
     });
   });
 
-  // 綁定全部展開／收合按鈕
   const toggleAllBtn = document.getElementById('toggle-all');
   if (toggleAllBtn) {
     toggleAllBtn.addEventListener('click', () => {
@@ -1056,12 +1275,11 @@ function performCalc() {
   // 存入歷史
   saveHistory({
     timestamp: Date.now(),
-    date: dateVal,
-    hour: hourVal,
     question: question || '（未填）',
-    lunar: lunarText(lunar),
+    external: external || '',
     palaces: [s1.name, s2.name, s3.name],
-    overall: overall.label
+    overall: overall.label,
+    ...recordExtra
   });
 }
 
@@ -1107,11 +1325,18 @@ function renderHistory() {
   el.innerHTML = list.map(r => {
     const d = new Date(r.timestamp);
     const dateStr = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    let metaInfo;
+    if (r.mode === 'num') {
+      metaInfo = `${dateStr} ・ 隨機取數 [${r.nums.join(',')}]`;
+    } else {
+      // 相容舊紀錄（沒有 mode 欄位的）
+      metaInfo = `${dateStr} ・ ${r.lunar || ''} ・ ${HOUR_NAMES[r.hour] || ''}時`;
+    }
     return `
       <li class="history-item" data-id="${r.timestamp}">
         <div class="history-q">${r.question}</div>
         <div class="history-result">${r.palaces.join(' → ')} ・ ${r.overall}</div>
-        <div class="history-meta">${dateStr} ・ ${r.lunar} ・ ${HOUR_NAMES[r.hour]}時</div>
+        <div class="history-meta">${metaInfo}</div>
       </li>
     `;
   }).join('');
@@ -1122,31 +1347,79 @@ function showHistoryDetail(id) {
   const r = list.find(x => x.timestamp == id);
   if (!r) return;
   $('modal-title').textContent = '問卜紀錄';
+
+  let sourceInfo;
+  if (r.mode === 'num') {
+    sourceInfo = `
+      <div><strong>起卦方式：</strong>隨機取數</div>
+      <div><strong>三數：</strong>${r.nums.join(' / ')}</div>
+    `;
+  } else {
+    sourceInfo = `
+      <div><strong>起卦方式：</strong>時辰起卦</div>
+      <div><strong>所用日期：</strong>${r.date || ''} ・ ${HOUR_NAMES[r.hour] || ''}時</div>
+      <div><strong>農曆：</strong>${r.lunar || ''}</div>
+    `;
+  }
+
+  const externalInfo = r.external ? `
+    <div style="margin-top:0.5rem; padding:8px 10px; background:rgba(0,0,0,0.2); border-left:2px solid var(--ink-gold); border-radius:2px;">
+      <div style="font-size:11px; color:var(--ink-gold); letter-spacing:0.2em; margin-bottom:4px;">外　應</div>
+      <div style="font-size:13px; line-height:1.6;">${r.external.replace(/\n/g, '<br>')}</div>
+    </div>
+  ` : '';
+
   $('modal-content').innerHTML = `
     <div><strong>所問：</strong>${r.question}</div>
     <div><strong>占算時間：</strong>${new Date(r.timestamp).toLocaleString('zh-TW')}</div>
-    <div><strong>所用日期：</strong>${r.date} ・ ${HOUR_NAMES[r.hour]}時</div>
-    <div><strong>農曆：</strong>${r.lunar}</div>
+    ${sourceInfo}
+    ${externalInfo}
     <div style="margin-top:0.5rem; padding-top:0.5rem; border-top: 1px dotted var(--border-line);">
       <div><strong>三宮：</strong>${r.palaces.join(' → ')}</div>
       <div><strong>綜合：</strong>${r.overall}</div>
     </div>
     <div style="margin-top:1rem;">
-      <button class="verify-btn" id="reuse-btn" style="width:100%; padding:8px;">使用此日期時辰重新推算</button>
+      <button class="verify-btn" id="reuse-btn" style="width:100%; padding:8px;">載入此紀錄參數</button>
     </div>
   `;
   $('modal').classList.add('show');
   setTimeout(() => {
     const btn = document.getElementById('reuse-btn');
     if (btn) btn.onclick = () => {
-      $('date-input').value = r.date;
-      $('hour-input').value = String(r.hour);
+      if (r.mode === 'num') {
+        switchMode('num');
+        $('num1').value = r.nums[0];
+        $('num2').value = r.nums[1];
+        $('num3').value = r.nums[2];
+      } else {
+        switchMode('time');
+        if (r.date) $('date-input').value = r.date;
+        if (r.hour) $('hour-input').value = String(r.hour);
+        updateLunarDisplay();
+      }
       $('question-input').value = r.question === '（未填）' ? '' : r.question;
-      updateLunarDisplay();
+      $('external-input').value = r.external || '';
       $('modal').classList.remove('show');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
   }, 50);
+}
+
+// 模式切換
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.mode === mode);
+  });
+  document.querySelectorAll('.mode-content').forEach(c => {
+    c.classList.toggle('active', c.id === `mode-${mode}`);
+  });
+  // 切換按鈕文字
+  const btn = $('now-btn');
+  if (btn) btn.textContent = mode === 'time' ? '當下' : '隨機';
+  // 萬年曆按鈕只在時辰模式顯示
+  const verifyBtn = $('verify-btn');
+  if (verifyBtn) verifyBtn.style.display = mode === 'time' ? 'inline-block' : 'none';
 }
 
 // ============================================================
@@ -1159,7 +1432,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('date-input').addEventListener('change', updateLunarDisplay);
   $('hour-input').addEventListener('change', updateLunarDisplay);
   $('calc-btn').addEventListener('click', performCalc);
-  $('now-btn').addEventListener('click', setNow);
+  $('now-btn').addEventListener('click', contextAction);
   $('verify-btn').addEventListener('click', showVerify);
   $('clear-history').addEventListener('click', clearHistory);
   $('modal-close').addEventListener('click', () => $('modal').classList.remove('show'));
@@ -1169,6 +1442,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('history-list').addEventListener('click', (e) => {
     const item = e.target.closest('.history-item');
     if (item) showHistoryDetail(item.dataset.id);
+  });
+
+  // 模式切換
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => switchMode(tab.dataset.mode));
   });
 });
 </script>
