@@ -77,6 +77,89 @@
     font-family: var(--font-mono, monospace);
     z-index: 2;
     user-select: none;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: none;
+  }
+  .version-badge:hover {
+    color: var(--ink-gold);
+    border-color: var(--border-line);
+    background: rgba(0,0,0,0.2);
+    box-shadow: none;
+  }
+
+  /* 版本歷史視窗（沿用 modal 結構但稍作微調） */
+  .changelog-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .changelog-version {
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px dotted var(--border-line);
+  }
+  .changelog-version:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .changelog-version-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .changelog-version-num {
+    font-size: 16px;
+    color: var(--ink-gold-bright);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    font-family: var(--font-mono, monospace);
+  }
+  .changelog-version-date {
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.05em;
+  }
+  .changelog-items {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .changelog-items li {
+    font-size: 13px;
+    color: var(--ink-cream);
+    line-height: 1.7;
+    padding-left: 14px;
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .changelog-items li::before {
+    content: '・';
+    position: absolute;
+    left: 0;
+    color: var(--ink-gold);
+  }
+  .changelog-items li.tag-fix::before { content: '◆'; color: var(--accent-cinnabar); }
+  .changelog-items li.tag-add::before { content: '✦'; color: var(--accent-jade); }
+  .changelog-items li.tag-tweak::before { content: '·'; color: var(--ink-muted); font-size: 18px; line-height: 1; }
+
+  /* 加大 modal 在歷史頁的最大高度限制 */
+  .modal.modal-changelog {
+    max-width: 560px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal.modal-changelog .modal-content {
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 4px;
   }
 
   .scroll-frame::before, .scroll-frame::after {
@@ -319,7 +402,7 @@
     letter-spacing: 0.1em;
   }
 
-  input[type="date"], input[type="text"], select {
+  input[type="date"], input[type="text"], input[type="number"], select, textarea {
     width: 100%;
     background: var(--bg-deep);
     border: 1px solid var(--border-line);
@@ -329,8 +412,19 @@
     font-family: inherit;
     font-size: 15px;
     transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
   }
-  input[type="date"]:focus, input[type="text"]:focus, select:focus {
+  /* iOS Safari 對 date input 會自動撐高，強制統一高度 */
+  input[type="date"] {
+    height: 44px;
+    line-height: 1.2;
+    min-height: 44px;
+    display: block;
+    text-align: center;
+  }
+  input[type="date"]:focus, input[type="text"]:focus, input[type="number"]:focus, select:focus {
     outline: none;
     border-color: var(--ink-gold);
     box-shadow: 0 0 0 2px rgba(201, 169, 97, 0.2);
@@ -787,7 +881,7 @@
 <body>
 
 <div class="scroll-frame">
-  <div class="version-badge">v0.5</div>
+  <button class="version-badge" id="version-btn" type="button">v0.5.1</button>
   <header>
     <div class="title-cn">小六壬</div>
     <div class="title-sub">掐指一算 · 三宮定吉凶</div>
@@ -1691,6 +1785,102 @@ function switchMode(mode) {
 }
 
 // ============================================================
+// 歷代版本變更紀錄
+// ============================================================
+// 每筆 type 可選：'add'（新功能）、'fix'（修正）、'tweak'（小調整）
+const CHANGELOG = [
+  {
+    version: 'v0.5.1',
+    date: '2026-04-30',
+    items: [
+      { type: 'fix', text: '修正 iOS Safari 上國曆日期欄位過高的問題' },
+      { type: 'tweak', text: '統一所有輸入框視覺樣式（高度、邊框、focus 效果）' }
+    ]
+  },
+  {
+    version: 'v0.5',
+    date: '2026-04-30',
+    items: [
+      { type: 'add', text: '左上角加入版本號顯示' },
+      { type: 'add', text: '外應辭典從 70 字擴充到 124 字' },
+      { type: 'add', text: '加入動靜、快慢、明暗、內外四類關鍵字' },
+      { type: 'fix', text: '修正子字串重複命中問題（如「中央」不會再額外命中「中」）' },
+      { type: 'tweak', text: '長字優先匹配演算法，提高準確度' }
+    ]
+  },
+  {
+    version: 'v0.4',
+    date: '2026-04-30',
+    items: [
+      { type: 'add', text: '外應自動解讀：偵測方位、顏色、五行關鍵字' },
+      { type: 'add', text: '依五行生剋判斷外應對三宮的影響（共振、加強、削弱）' },
+      { type: 'add', text: '結果頁新增「外應解讀」區塊' }
+    ]
+  },
+  {
+    version: 'v0.3',
+    date: '2026-04-30',
+    items: [
+      { type: 'add', text: '新增「隨機取數」起卦模式（解決同時辰結果固定的限制）' },
+      { type: 'add', text: '頂部加入模式切換 tab（時辰起卦／隨機取數）' },
+      { type: 'add', text: '新增「外應紀錄」欄位（環境/心境/觸發）' },
+      { type: 'add', text: '隨機取數模式的「隨機」按鈕產生 1-99 三亂數' },
+      { type: 'fix', text: '修正三數輸入框在格線內 overflow 的問題' },
+      { type: 'tweak', text: '歷史紀錄區分兩種起卦模式' }
+    ]
+  },
+  {
+    version: 'v0.2',
+    date: '2026-04-29',
+    items: [
+      { type: 'add', text: '分類斷語改為預設摺疊，行動裝置上一頁可看完三宮' },
+      { type: 'add', text: '加入「全部展開／收合」切換按鈕' },
+      { type: 'tweak', text: '優化手機版面（響應式調整）' }
+    ]
+  },
+  {
+    version: 'v0.1',
+    date: '2026-04-29',
+    items: [
+      { type: 'add', text: '完全離線版小六壬占卜工具（內嵌農曆換算 1900-2100）' },
+      { type: 'add', text: '時辰起卦：依國曆自動換算農曆，三宮定吉凶' },
+      { type: 'add', text: '六神分類斷語：求財、婚姻、事業、出行、失物、疾病、訴訟、人事' },
+      { type: 'add', text: '綜合判斷：依三宮加權判定大吉／吉／先阻後通／先順後阻／凶／大凶' },
+      { type: 'add', text: '萬年曆對照功能（驗證農曆換算）' },
+      { type: 'add', text: '問卜歷史紀錄（localStorage，最多 50 筆）' },
+      { type: 'add', text: '深色木紋書卷感視覺風格' }
+    ]
+  }
+];
+
+function showChangelog() {
+  const html = CHANGELOG.map(v => `
+    <div class="changelog-version">
+      <div class="changelog-version-header">
+        <span class="changelog-version-num">${v.version}</span>
+        <span class="changelog-version-date">${v.date}</span>
+      </div>
+      <ul class="changelog-items">
+        ${v.items.map(item => `<li class="tag-${item.type}">${item.text}</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+
+  $('modal-title').textContent = '歷代版本';
+  $('modal-content').innerHTML = `
+    <div style="font-size: 11px; color: var(--ink-faint); margin-bottom: 1rem; line-height: 1.6;">
+      <span style="color: var(--accent-jade);">✦</span> 新功能　
+      <span style="color: var(--accent-cinnabar);">◆</span> 修正　
+      <span style="color: var(--ink-muted);">·</span> 小調整
+    </div>
+    ${html}
+  `;
+  // 加 modal-changelog class 讓樣式套用
+  document.querySelector('.modal').classList.add('modal-changelog');
+  $('modal').classList.add('show');
+}
+
+// ============================================================
 // 初始化
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -1703,9 +1893,15 @@ document.addEventListener('DOMContentLoaded', () => {
   $('now-btn').addEventListener('click', contextAction);
   $('verify-btn').addEventListener('click', showVerify);
   $('clear-history').addEventListener('click', clearHistory);
-  $('modal-close').addEventListener('click', () => $('modal').classList.remove('show'));
+  $('modal-close').addEventListener('click', () => {
+    $('modal').classList.remove('show');
+    document.querySelector('.modal').classList.remove('modal-changelog');
+  });
   $('modal').addEventListener('click', (e) => {
-    if (e.target.id === 'modal') $('modal').classList.remove('show');
+    if (e.target.id === 'modal') {
+      $('modal').classList.remove('show');
+      document.querySelector('.modal').classList.remove('modal-changelog');
+    }
   });
   $('history-list').addEventListener('click', (e) => {
     const item = e.target.closest('.history-item');
@@ -1716,6 +1912,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.mode-tab').forEach(tab => {
     tab.addEventListener('click', () => switchMode(tab.dataset.mode));
   });
+
+  // 版本號按鈕
+  $('version-btn').addEventListener('click', showChangelog);
 });
 </script>
 
