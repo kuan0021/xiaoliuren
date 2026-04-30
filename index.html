@@ -66,6 +66,19 @@
     padding: 2.5rem 2rem;
   }
 
+  /* 版本號 */
+  .version-badge {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.1em;
+    font-family: var(--font-mono, monospace);
+    z-index: 2;
+    user-select: none;
+  }
+
   .scroll-frame::before, .scroll-frame::after {
     content: '';
     position: absolute;
@@ -224,6 +237,61 @@
     color: var(--ink-gold);
     letter-spacing: 0.2em;
     margin-bottom: 4px;
+  }
+
+  /* 外應解讀區塊 */
+  .external-analysis {
+    background: linear-gradient(135deg, rgba(74, 56, 38, 0.3) 0%, var(--bg-card) 100%);
+    border: 1px solid var(--border-line);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 1.5rem;
+    border-left: 3px solid var(--ink-gold);
+  }
+  .external-analysis-title {
+    font-size: 13px;
+    color: var(--ink-gold-bright);
+    letter-spacing: 0.25em;
+    padding-left: 0.25em;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px dotted var(--border-line);
+  }
+  .external-line {
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .external-line:last-child { margin-bottom: 0; }
+  .external-elem-tag {
+    display: inline-block;
+    background: rgba(201, 169, 97, 0.15);
+    color: var(--ink-gold-bright);
+    padding: 1px 8px;
+    border-radius: 2px;
+    font-weight: 500;
+    margin-right: 6px;
+    border: 0.5px solid var(--border-line);
+  }
+  .external-keywords {
+    color: var(--ink-muted);
+    font-size: 12px;
+  }
+  .external-effect {
+    color: var(--ink-cream);
+    margin-left: 0;
+    margin-top: 4px;
+    padding-left: 12px;
+    border-left: 1px dotted var(--border-line);
+  }
+  .external-note {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dotted var(--border-line);
+    font-size: 11px;
+    color: var(--ink-faint);
+    line-height: 1.6;
+    font-style: italic;
   }
 
   .input-section {
@@ -719,6 +787,7 @@
 <body>
 
 <div class="scroll-frame">
+  <div class="version-badge">v0.5</div>
   <header>
     <div class="title-cn">小六壬</div>
     <div class="title-sub">掐指一算 · 三宮定吉凶</div>
@@ -782,8 +851,8 @@
     </div>
     <div class="input-row full">
       <div>
-        <label>當下外應（選填，環境/心境/觸發）</label>
-        <textarea class="external-input" id="external-input" placeholder="例：午後突來雷雨／剛接到客戶電話／心中浮現某人面孔"></textarea>
+        <label>當下外應（選填，會自動解讀方位/顏色/五行關鍵字）</label>
+        <textarea class="external-input" id="external-input" placeholder="例：午後突來雷雨／剛接到客戶電話／看到一輛紅色車從西邊駛來"></textarea>
       </div>
     </div>
     <div class="button-row">
@@ -1021,6 +1090,187 @@ const LUCK_LABEL = {
 const LUCK_SCORE = { great: 2, good: 1, bad: -1, terrible: -2 };
 const HOUR_NAMES = ['','子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
 
+// ============================================================
+// 外應五行字典
+// ============================================================
+// 每個關鍵字對應一個五行；命中後依五行生剋判斷對三宮的影響。
+const EXTERNAL_KEYWORDS = {
+  '木': [
+    // 直接字
+    '木', '樹', '林', '森',
+    // 方位
+    '東',
+    // 顏色
+    '青', '綠',
+    // 自然意象
+    '草', '葉', '花', '春', '風', '竹', '苗',
+    // 動靜（木主生發，偏動但溫和）
+    '起', '生', '長', '伸',
+    // 內外（木向外舒展）
+    '出', '展', '開'
+  ],
+  '火': [
+    // 直接字
+    '火', '焰', '炎',
+    // 方位
+    '南',
+    // 顏色
+    '紅', '朱', '赤',
+    // 自然意象
+    '陽', '熱', '夏', '光', '電', '燈', '煙',
+    // 動靜（火主動）
+    '動', '急', '衝',
+    // 快慢（火主快）
+    '快', '速', '迅',
+    // 明暗（火主明）
+    '亮', '明', '燃',
+    // 氣氛
+    '鬧', '喧', '吵'
+  ],
+  '土': [
+    // 直接字
+    '土', '泥', '沙', '塵',
+    // 方位／顏色
+    '中', '黃',
+    // 自然意象
+    '山', '田', '石', '岩', '地', '塊',
+    // 動靜（土主穩、靜）
+    '穩', '定', '實',
+    // 內外（土主中、本身）
+    '內', '裡', '家', '中央', '本身'
+  ],
+  '金': [
+    // 直接字
+    '金', '銀', '鐵', '銅',
+    // 方位
+    '西',
+    // 顏色
+    '白',
+    // 自然意象
+    '秋', '霜', '刀', '劍', '車', '鈴', '鐘', '鋼',
+    // 動靜／屬性（金主肅殺、堅硬）
+    '硬', '利', '銳', '斷', '裂',
+    // 聲音
+    '響', '聲', '叫'
+  ],
+  '水': [
+    // 直接字
+    '水', '河', '海', '江', '湖',
+    // 方位
+    '北',
+    // 顏色
+    '黑', '玄',
+    // 自然意象
+    '雨', '雪', '冰', '冬', '雲', '霧', '溪', '泉', '雷', '濕',
+    // 動靜（水主流、向下）
+    '流', '下', '降',
+    // 快慢（水主慢、滲）
+    '慢', '緩', '拖', '滯',
+    // 明暗（水主暗）
+    '暗', '沉', '陰',
+    // 氣氛
+    '靜', '冷', '清',
+    // 內外（水主深、藏）
+    '深', '藏', '入'
+  ]
+};
+
+// 五行生剋關係
+// 生：木生火、火生土、土生金、金生水、水生木
+// 剋：木剋土、土剋水、水剋火、火剋金、金剋木
+const SHENG = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
+const KE   = { '木': '土', '土': '水', '水': '火', '火': '金', '金': '木' };
+
+function getRelation(from, to) {
+  if (from === to) return 'same';      // 同：共振
+  if (SHENG[from] === to) return 'sheng';  // 生：加強
+  if (KE[from] === to) return 'ke';        // 剋：削弱
+  if (SHENG[to] === from) return 'reverseSheng'; // 反生（被生）：消耗
+  if (KE[to] === from) return 'reverseKe';       // 反剋（被剋）：受傷
+  return 'none';
+}
+
+function detectExternalElements(text) {
+  // 回傳 { element: ['命中的關鍵字', ...] } 形式
+  // 邏輯：把所有關鍵字依長度排序（長的優先），從文字裡逐一搜尋並標記為已用，
+  // 避免「中央」這種詞同時命中「中央」和「中」。
+  const found = {};
+  if (!text) return found;
+
+  // 把所有關鍵字攤平成 [{kw, elem}] 並依長度遞減排序
+  const allKws = [];
+  for (const [elem, keywords] of Object.entries(EXTERNAL_KEYWORDS)) {
+    for (const kw of keywords) {
+      allKws.push({ kw, elem });
+    }
+  }
+  allKws.sort((a, b) => b.kw.length - a.kw.length);
+
+  // 用一個布林陣列標記文字中哪些位置已經被匹配過
+  const used = new Array(text.length).fill(false);
+
+  for (const { kw, elem } of allKws) {
+    let pos = 0;
+    while (true) {
+      const idx = text.indexOf(kw, pos);
+      if (idx === -1) break;
+      // 檢查這段位置是否已被用過
+      let conflict = false;
+      for (let i = idx; i < idx + kw.length; i++) {
+        if (used[i]) { conflict = true; break; }
+      }
+      if (!conflict) {
+        // 標記
+        for (let i = idx; i < idx + kw.length; i++) used[i] = true;
+        if (!found[elem]) found[elem] = [];
+        if (!found[elem].includes(kw)) found[elem].push(kw);
+      }
+      pos = idx + kw.length;
+    }
+  }
+  return found;
+}
+
+function analyzeExternal(externalText, s1, s2, s3) {
+  const detected = detectExternalElements(externalText);
+  const elements = Object.keys(detected);
+  if (elements.length === 0) return null;
+
+  const palaceNames = ['事體', '人事', '結局'];
+  const shens = [s1, s2, s3];
+  const lines = [];
+
+  for (const elem of elements) {
+    const keywords = detected[elem].join('、');
+    const effects = [];
+    shens.forEach((shen, i) => {
+      const rel = getRelation(elem, shen.element);
+      const palace = palaceNames[i];
+      const isGoodLuck = shen.luck === 'good' || shen.luck === 'great';
+      switch(rel) {
+        case 'same':
+          effects.push(`與${palace}宮（${shen.name}・${shen.element}）共振`);
+          break;
+        case 'sheng':
+          effects.push(`生${palace}宮（${shen.name}・${shen.element}）${isGoodLuck ? '——強化吉象' : '——助長凶勢，慎之'}`);
+          break;
+        case 'ke':
+          effects.push(`剋${palace}宮（${shen.name}・${shen.element}）${isGoodLuck ? '——抑制吉象' : '——化解凶勢，反為轉機'}`);
+          break;
+      }
+    });
+    if (effects.length > 0) {
+      lines.push({
+        elem,
+        keywords,
+        effects
+      });
+    }
+  }
+
+  return lines.length > 0 ? lines : null;
+}
+
 function calcShenIdx(startIdx, count) {
   return ((startIdx + count - 1) % 6);
 }
@@ -1224,6 +1474,24 @@ function performCalc() {
       <div class="judgment-title">${overall.label}</div>
       <div class="judgment-desc">${overall.desc}。第一宮 <strong>${s1.name}</strong>（${LUCK_LABEL[s1.luck]}）為事體，第二宮 <strong>${s2.name}</strong>（${LUCK_LABEL[s2.luck]}）為過程人事，第三宮 <strong>${s3.name}</strong>（${LUCK_LABEL[s3.luck]}）為最終結局。</div>
     </div>
+
+    ${(() => {
+      const analysis = analyzeExternal(external, s1, s2, s3);
+      if (!analysis) return '';
+      return `
+        <div class="external-analysis">
+          <div class="external-analysis-title">外　應　解　讀</div>
+          ${analysis.map(line => `
+            <div class="external-line">
+              <span class="external-elem-tag">${line.elem}</span>
+              <span class="external-keywords">（${line.keywords}）</span>
+              ${line.effects.map(e => `<div class="external-effect">${e}</div>`).join('')}
+            </div>
+          `).join('')}
+          <div class="external-note">外應解讀是輔助提示。生剋關係僅指出傾向，最終仍以三宮為主、外應為輔。</div>
+        </div>
+      `;
+    })()}
 
     <div class="section-title">
       <span>分　類　斷　語</span>
