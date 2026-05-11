@@ -771,7 +771,7 @@
     cursor: pointer;
     transition: background 0.2s, border-color 0.2s;
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
     gap: 8px;
     align-items: center;
   }
@@ -795,6 +795,27 @@
     color: var(--ink-faint);
     margin-top: 3px;
     grid-column: 1 / -1;
+  }
+  .history-delete {
+    background: transparent;
+    border: 1px solid var(--border-line);
+    color: var(--ink-faint);
+    font-size: 14px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: none;
+    line-height: 1;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .history-delete:hover {
+    color: var(--accent-cinnabar);
+    border-color: var(--accent-cinnabar);
+    background: rgba(176, 58, 46, 0.1);
+    box-shadow: none;
   }
   .history-empty {
     font-size: 13px;
@@ -881,7 +902,7 @@
 <body>
 
 <div class="scroll-frame">
-  <button class="version-badge" id="version-btn" type="button">v0.5.1</button>
+  <button class="version-badge" id="version-btn" type="button">v0.5.2</button>
   <header>
     <div class="title-cn">小六壬</div>
     <div class="title-sub">掐指一算 · 三宮定吉凶</div>
@@ -1455,65 +1476,8 @@ function showVerify() {
 // 全域目前模式
 let currentMode = 'time';
 
-function performCalc() {
-  const question = $('question-input').value.trim();
-  const external = $('external-input').value.trim();
-
-  let idx1, idx2, idx3;
-  let n1, n2, n3;
-  let metaText, sourceLabel;
-  let recordExtra = {};
-
-  if (currentMode === 'time') {
-    const dateVal = $('date-input').value;
-    const hourVal = parseInt($('hour-input').value);
-    if (!dateVal) { alert('請先選擇日期'); return; }
-
-    const date = new Date(dateVal + 'T12:00:00');
-    const lunar = solarToLunar(date);
-
-    n1 = lunar.month;
-    n2 = lunar.day;
-    n3 = hourVal;
-    idx1 = calcShenIdx(0, n1);
-    idx2 = calcShenIdx(idx1, n2);
-    idx3 = calcShenIdx(idx2, n3);
-
-    metaText = `${dateVal} ・ 農曆 ${lunarText(lunar)} ・ ${HOUR_NAMES[hourVal]}時 <br>
-      <span style="opacity:0.7">起課數：月${n1} 日${n2} 時${n3}</span>`;
-    sourceLabel = '時辰起卦';
-    recordExtra = {
-      mode: 'time',
-      date: dateVal,
-      hour: hourVal,
-      lunar: lunarText(lunar)
-    };
-  } else {
-    const v1 = parseInt($('num1').value);
-    const v2 = parseInt($('num2').value);
-    const v3 = parseInt($('num3').value);
-    if (!v1 || !v2 || !v3 || v1 < 1 || v2 < 1 || v3 < 1) {
-      alert('請輸入三個有效正整數');
-      return;
-    }
-
-    n1 = v1; n2 = v2; n3 = v3;
-    idx1 = calcShenIdx(0, n1);
-    idx2 = calcShenIdx(idx1, n2);
-    idx3 = calcShenIdx(idx2, n3);
-
-    const now = new Date();
-    const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-    metaText = `隨機取數 · ${ts}<br>
-      <span style="opacity:0.7">三數：${n1} / ${n2} / ${n3}</span>`;
-    sourceLabel = '隨機取數';
-    recordExtra = {
-      mode: 'num',
-      nums: [n1, n2, n3]
-    };
-  }
-
-  const s1 = SHEN[idx1], s2 = SHEN[idx2], s3 = SHEN[idx3];
+// 渲染結果頁面（共用：起卦時、從紀錄載入時都用）
+function renderResult({ s1, s2, s3, n1, n2, n3, question, external, metaText, sourceLabel, mode }) {
   const overall = getOverallJudgment(s1, s2, s3);
 
   const palaceHTML = (palace, label, shen, num, fromName) => `
@@ -1596,7 +1560,7 @@ function performCalc() {
     ${detailHTML(s3, '結局（第三宮）')}
 
     <div class="footer-note">
-      ${currentMode === 'time'
+      ${mode === 'time'
         ? '提醒：時辰起卦中，同月日時占算結果相同。建議搭配實際情境判斷，且同事勿重複問。'
         : '提醒：隨機取數需誠心取數，第一念頭最準。若反覆嘗試直到「滿意」，則失占卜本意。'}
     </div>
@@ -1611,7 +1575,7 @@ function performCalc() {
   area.querySelectorAll('.detail-header').forEach(h => {
     h.addEventListener('click', () => {
       h.parentElement.classList.toggle('open');
-      updateToggleAllBtn();
+      _updateToggleAllBtn();
     });
   });
 
@@ -1624,17 +1588,128 @@ function performCalc() {
         if (allOpen) b.classList.remove('open');
         else b.classList.add('open');
       });
-      updateToggleAllBtn();
+      _updateToggleAllBtn();
     });
   }
 
-  function updateToggleAllBtn() {
+  function _updateToggleAllBtn() {
     const blocks = area.querySelectorAll('.detail-block');
     const allOpen = Array.from(blocks).every(b => b.classList.contains('open'));
     if (toggleAllBtn) toggleAllBtn.textContent = allOpen ? '全部收合' : '全部展開';
   }
+}
 
-  // 存入歷史
+// 從紀錄重建結果頁（不重新計算、不存歷史）
+function renderResultFromRecord(r) {
+  let s1, s2, s3, n1, n2, n3, metaText, sourceLabel, mode;
+
+  if (r.mode === 'num') {
+    n1 = r.nums[0]; n2 = r.nums[1]; n3 = r.nums[2];
+    const idx1 = calcShenIdx(0, n1);
+    const idx2 = calcShenIdx(idx1, n2);
+    const idx3 = calcShenIdx(idx2, n3);
+    s1 = SHEN[idx1]; s2 = SHEN[idx2]; s3 = SHEN[idx3];
+    const recTime = new Date(r.timestamp);
+    const ts = `${recTime.getFullYear()}-${String(recTime.getMonth()+1).padStart(2,'0')}-${String(recTime.getDate()).padStart(2,'0')} ${String(recTime.getHours()).padStart(2,'0')}:${String(recTime.getMinutes()).padStart(2,'0')}`;
+    metaText = `隨機取數 · ${ts}<br>
+      <span style="opacity:0.7">三數：${n1} / ${n2} / ${n3}</span>
+      <span style="color: var(--ink-gold); margin-left: 8px;">（歷史紀錄）</span>`;
+    sourceLabel = '隨機取數';
+    mode = 'num';
+  } else {
+    // 時辰模式紀錄
+    const hourVal = r.hour;
+    const dateStr = r.date || '';
+    if (dateStr) {
+      const date = new Date(dateStr + 'T12:00:00');
+      const lunar = solarToLunar(date);
+      n1 = lunar.month; n2 = lunar.day; n3 = hourVal;
+    } else {
+      n1 = 1; n2 = 1; n3 = hourVal || 1;
+    }
+    const idx1 = calcShenIdx(0, n1);
+    const idx2 = calcShenIdx(idx1, n2);
+    const idx3 = calcShenIdx(idx2, n3);
+    s1 = SHEN[idx1]; s2 = SHEN[idx2]; s3 = SHEN[idx3];
+    metaText = `${dateStr} ・ ${r.lunar || ''} ・ ${HOUR_NAMES[hourVal] || ''}時<br>
+      <span style="opacity:0.7">起課數：月${n1} 日${n2} 時${n3}</span>
+      <span style="color: var(--ink-gold); margin-left: 8px;">（歷史紀錄）</span>`;
+    sourceLabel = '時辰起卦';
+    mode = 'time';
+  }
+
+  renderResult({
+    s1, s2, s3, n1, n2, n3,
+    question: r.question === '（未填）' ? '' : r.question,
+    external: r.external || '',
+    metaText, sourceLabel, mode
+  });
+}
+
+function performCalc() {
+  const question = $('question-input').value.trim();
+  const external = $('external-input').value.trim();
+
+  let idx1, idx2, idx3;
+  let n1, n2, n3;
+  let metaText, sourceLabel;
+  let recordExtra = {};
+
+  if (currentMode === 'time') {
+    const dateVal = $('date-input').value;
+    const hourVal = parseInt($('hour-input').value);
+    if (!dateVal) { alert('請先選擇日期'); return; }
+
+    const date = new Date(dateVal + 'T12:00:00');
+    const lunar = solarToLunar(date);
+
+    n1 = lunar.month;
+    n2 = lunar.day;
+    n3 = hourVal;
+    idx1 = calcShenIdx(0, n1);
+    idx2 = calcShenIdx(idx1, n2);
+    idx3 = calcShenIdx(idx2, n3);
+
+    metaText = `${dateVal} ・ 農曆 ${lunarText(lunar)} ・ ${HOUR_NAMES[hourVal]}時 <br>
+      <span style="opacity:0.7">起課數：月${n1} 日${n2} 時${n3}</span>`;
+    sourceLabel = '時辰起卦';
+    recordExtra = {
+      mode: 'time',
+      date: dateVal,
+      hour: hourVal,
+      lunar: lunarText(lunar)
+    };
+  } else {
+    const v1 = parseInt($('num1').value);
+    const v2 = parseInt($('num2').value);
+    const v3 = parseInt($('num3').value);
+    if (!v1 || !v2 || !v3 || v1 < 1 || v2 < 1 || v3 < 1) {
+      alert('請輸入三個有效正整數');
+      return;
+    }
+
+    n1 = v1; n2 = v2; n3 = v3;
+    idx1 = calcShenIdx(0, n1);
+    idx2 = calcShenIdx(idx1, n2);
+    idx3 = calcShenIdx(idx2, n3);
+
+    const now = new Date();
+    const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    metaText = `隨機取數 · ${ts}<br>
+      <span style="opacity:0.7">三數：${n1} / ${n2} / ${n3}</span>`;
+    sourceLabel = '隨機取數';
+    recordExtra = {
+      mode: 'num',
+      nums: [n1, n2, n3]
+    };
+  }
+
+  const s1 = SHEN[idx1], s2 = SHEN[idx2], s3 = SHEN[idx3];
+  const overall = getOverallJudgment(s1, s2, s3);
+
+  renderResult({ s1, s2, s3, n1, n2, n3, question, external, metaText, sourceLabel, mode: currentMode });
+
+    // 存入歷史
   saveHistory({
     timestamp: Date.now(),
     question: question || '（未填）',
@@ -1698,10 +1773,22 @@ function renderHistory() {
       <li class="history-item" data-id="${r.timestamp}">
         <div class="history-q">${r.question}</div>
         <div class="history-result">${r.palaces.join(' → ')} ・ ${r.overall}</div>
+        <button class="history-delete" data-del-id="${r.timestamp}" title="刪除此筆紀錄" aria-label="刪除">✕</button>
         <div class="history-meta">${metaInfo}</div>
       </li>
     `;
   }).join('');
+}
+
+function deleteHistoryItem(id) {
+  const list = loadHistory();
+  const filtered = list.filter(r => r.timestamp != id);
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(filtered));
+  } catch (e) {
+    console.warn('刪除紀錄失敗', e);
+  }
+  renderHistory();
 }
 
 function showHistoryDetail(id) {
@@ -1741,28 +1828,15 @@ function showHistoryDetail(id) {
       <div><strong>綜合：</strong>${r.overall}</div>
     </div>
     <div style="margin-top:1rem;">
-      <button class="verify-btn" id="reuse-btn" style="width:100%; padding:8px;">載入此紀錄參數</button>
+      <button class="verify-btn" id="reuse-btn" style="width:100%; padding:8px;">查看完整結果</button>
     </div>
   `;
   $('modal').classList.add('show');
   setTimeout(() => {
     const btn = document.getElementById('reuse-btn');
     if (btn) btn.onclick = () => {
-      if (r.mode === 'num') {
-        switchMode('num');
-        $('num1').value = r.nums[0];
-        $('num2').value = r.nums[1];
-        $('num3').value = r.nums[2];
-      } else {
-        switchMode('time');
-        if (r.date) $('date-input').value = r.date;
-        if (r.hour) $('hour-input').value = String(r.hour);
-        updateLunarDisplay();
-      }
-      $('question-input').value = r.question === '（未填）' ? '' : r.question;
-      $('external-input').value = r.external || '';
       $('modal').classList.remove('show');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderResultFromRecord(r);
     };
   }, 50);
 }
@@ -1789,6 +1863,15 @@ function switchMode(mode) {
 // ============================================================
 // 每筆 type 可選：'add'（新功能）、'fix'（修正）、'tweak'（小調整）
 const CHANGELOG = [
+  {
+    version: 'v0.5.2',
+    date: '2026-04-30',
+    items: [
+      { type: 'add', text: '左上角版本號做成按鈕,點擊顯示歷代版本視窗' },
+      { type: 'add', text: '問卜紀錄詳情頁的「載入參數」改為「查看完整結果」,直接重現當時結果,不再新增紀錄' },
+      { type: 'add', text: '問卜紀錄每筆右側加上單筆刪除按鈕（含確認對話框）' }
+    ]
+  },
   {
     version: 'v0.5.1',
     date: '2026-04-30',
@@ -1904,6 +1987,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   $('history-list').addEventListener('click', (e) => {
+    // 刪除按鈕優先
+    const delBtn = e.target.closest('.history-delete');
+    if (delBtn) {
+      e.stopPropagation();
+      if (confirm('確定刪除這筆問卜紀錄？此動作無法復原。')) {
+        deleteHistoryItem(delBtn.dataset.delId);
+      }
+      return;
+    }
     const item = e.target.closest('.history-item');
     if (item) showHistoryDetail(item.dataset.id);
   });
